@@ -1,0 +1,84 @@
+name: Build iOS IPA
+
+# Aplikasi iOS offline: UI + backend di-bundle ke dalam .ipa (tanpa server/hosting).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/src/**"
+      - "backend/public/**"
+      - "backend/scrape-data/**"
+      - "backend/package*.json"
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend deps
+        run: npm ci
+        working-directory: backend
+
+      - name: Bundle backend + UI untuk aplikasi
+        run: node ios/scripts/build-web.mjs
+
+      - name: Uji bundle (fixture UID, tanpa jaringan)
+        run: node ios/scripts/test-web.mjs
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+        working-directory: ios
+
+      - name: Build (unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild -version
+          xcodebuild \
+            -project GenshinBuild.xcodeproj \
+            -target GenshinBuild \
+            -configuration Release \
+            -sdk iphoneos \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            -quiet \
+            build
+
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/GenshinBuild.app Payload/
+          ls Payload/GenshinBuild.app/Web Payload/GenshinBuild.app/Data
+          zip -qry GenshinBuild.ipa Payload
+          ls -la GenshinBuild.ipa
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GenshinBuild-ipa
+          path: ios/GenshinBuild.ipa
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Genshin Build iOS build ${{ github.run_number }}
+          files: ios/GenshinBuild.ipa

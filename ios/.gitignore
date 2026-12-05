@@ -1,0 +1,7 @@
+*.xcodeproj/
+build/
+build-web/
+DerivedData/
+Payload/
+*.ipa
+GenshinBuild/Info.plist

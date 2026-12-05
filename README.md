@@ -24,6 +24,11 @@ Mekanik yang dimodelkan: reaksi amplifying/additive/transformative, **Stellar-Co
 bonus kelas Stellar), **Lunar-Charged** (proc per aplikasi, kontributor dirangking, direct Lunar), uptime buff dari
 durasi/CD talent, batas aksi berurutan (Decoding Power Sandrone), kit yang di-rework (Yae 6.7) lewat override.
 
+## Aplikasi iOS (tanpa hosting)
+
+UI + seluruh backend juga di-bundle jadi aplikasi iPhone yang jalan lokal (internet cuma buat ambil UID dari Enka).
+IPA otomatis dibuat GitHub Actions di Release `build-<n>`. Detail: [`ios/README.md`](ios/README.md).
+
 ## Instalasi
 
 Prasyarat: **Docker Desktop** (Windows: butuh WSL2) dan **Git**. Node **tidak** perlu di host — semuanya jalan di
